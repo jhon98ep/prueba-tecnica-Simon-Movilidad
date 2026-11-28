@@ -1,0 +1,1 @@
+Sistema de monitoreo IoT para flotas vehiculares — Prueba técnica Simon Movilidad
