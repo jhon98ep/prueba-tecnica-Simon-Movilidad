@@ -2,6 +2,7 @@ package websocket
 
 import (
 	"encoding/json"
+	"net/http"
 	"sync"
 
 	"github.com/gorilla/websocket"
@@ -10,6 +11,26 @@ import (
 type Cliente struct {
 	conexion  *websocket.Conn
 	escritura sync.Mutex
+}
+
+var upgrader = websocket.Upgrader{
+	CheckOrigin: func(r *http.Request) bool { return true },
+}
+
+func ManejarConexion(h *Hub, w http.ResponseWriter, r *http.Request) {
+	conexion, err := upgrader.Upgrade(w, r, nil)
+	if err != nil {
+		return
+	}
+
+	cliente := h.Registrar(conexion)
+	defer h.Eliminar(cliente)
+
+	for {
+		if _, _, err := conexion.ReadMessage(); err != nil {
+			return
+		}
+	}
 }
 
 func (c *Cliente) enviar(mensaje interface{}) error {
