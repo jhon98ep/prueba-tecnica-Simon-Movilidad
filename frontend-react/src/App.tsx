@@ -5,7 +5,12 @@ import { Dashboard } from './paginas/Dashboard';
 import type { JSX } from 'react/jsx-runtime';
 
 function RutaProtegida({ children }: { children: JSX.Element }) {
-  const { autenticado } = useAutenticacion();
+  const { autenticado, cargandoInicial } = useAutenticacion();
+
+  if (cargandoInicial) {
+    return <div style={{ color: 'white', textAlign: 'center', marginTop: '20vh' }}>Cargando sesion...</div>;
+  }
+  
   return autenticado ? children : <Navigate to="/login" replace />;
 }
 

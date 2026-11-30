@@ -6,6 +6,7 @@ interface ContextoAuth {
     token: string | null;
     rol: Rol | null;
     autenticado: boolean;
+    cargandoInicial: boolean;
     iniciarSesion: (correo: string, contrasena: string) => Promise<void>;
     registrarse: (correo: string, contrasena: string, rol?: Rol) => Promise<void>;
     cerrarSesion: () => void;
@@ -18,12 +19,14 @@ const Contexto = createContext<ContextoAuth | null>(null);
 export function ProveedorAuth({ children }: { children: ReactNode }) {
     const [token, setToken] = useState<string | null>(null);
     const [rol, setRol] = useState<Rol | null>(null);
+    const [cargandoInicial, setCargandoInicial] = useState(true);
 
     useEffect(() => {
         const tokenGuardado = localStorage.getItem(CLAVE_TOKEN);
         const rolGuardado = localStorage.getItem(CLAVE_ROL) as Rol | null;
         if (tokenGuardado) setToken(tokenGuardado);
         if (rolGuardado) setRol(rolGuardado);
+        setCargandoInicial(false);
     }, []);
 
     const guardarSesion = (nuevoToken: string, nuevoRol: Rol) => {
@@ -52,7 +55,7 @@ export function ProveedorAuth({ children }: { children: ReactNode }) {
 
     return (
         <Contexto.Provider
-            value={{ token, rol, autenticado: Boolean(token), iniciarSesion, registrarse, cerrarSesion }}
+            value={{ token, rol, autenticado: Boolean(token), cargandoInicial, iniciarSesion, registrarse, cerrarSesion }}
         >
             {children}
         </Contexto.Provider>
