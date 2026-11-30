@@ -4,7 +4,7 @@ import { guardarLecturas, leerLecturas } from '../offline/almacen';
 import type { AlertaCombustible, LecturaSensor } from '../types';
 import { useWebSocket } from './useWebSocket';
 
-export function useSensores(token: string | null) {
+export function useSensores(token: string | null, esAdmin: boolean = false) {
     const [lecturas, setLecturas] = useState<LecturaSensor[]>([]);
     const [alertas, setAlertas] = useState<AlertaCombustible[]>([]);
     const [cargando, setCargando] = useState(false);
@@ -22,6 +22,11 @@ export function useSensores(token: string | null) {
         };
     }, []);
 
+    const enmascararId = (id: string) => {
+        if (id.length <= 8) return "DEV-****";
+        return "DEV-" + id.slice(0, 4) + "****" + id.slice(-4);
+    };
+
     const cargar = useCallback(async () => {
         if (!token) return;
         setCargando(true);
@@ -33,7 +38,8 @@ export function useSensores(token: string | null) {
             await guardarLecturas(datos);
         } catch (e) {
             const enCache = await leerLecturas();
-            setLecturas(enCache);
+            const datosFiltrados = esAdmin ? enCache : enCache.map(l => ({ ...l, vehiculoId: enmascararId(l.vehiculoId) }));
+            setLecturas(datosFiltrados);
             setUsandoCache(true);
             if (enCache.length === 0) {
                 setError(e instanceof Error ? e.message : 'Error sin cache disponible');
@@ -41,15 +47,20 @@ export function useSensores(token: string | null) {
         } finally {
             setCargando(false);
         }
-    }, [token]);
+    }, [token, esAdmin]);
 
     useEffect(() => { cargar(); }, [cargar]);
 
     useWebSocket((evento) => {
         if (evento.tipo === 'nueva_lectura') {
-            const lectura = evento.payload as LecturaSensor;
-            setLecturas((previas) => [lectura, ...previas].slice(0, 100));
-            guardarLecturas([lectura]);
+            const lecturaOriginal = evento.payload as LecturaSensor;
+
+            const lecturaFinal = esAdmin
+                ? lecturaOriginal
+                : { ...lecturaOriginal, vehiculoId: enmascararId(lecturaOriginal.vehiculoId) };
+
+            setLecturas((previas) => [lecturaFinal, ...previas].slice(0, 100));
+            guardarLecturas([lecturaFinal]);
         }
         if (evento.tipo === 'alerta_combustible') {
             setAlertas((previas) => [evento.payload as AlertaCombustible, ...previas].slice(0, 10));

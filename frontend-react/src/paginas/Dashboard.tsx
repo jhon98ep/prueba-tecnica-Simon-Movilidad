@@ -7,8 +7,8 @@ import { GraficoHistorico } from '../componentes/GraficoHistorico';
 
 export function Dashboard() {
     const { token, rol, cerrarSesion } = useAutenticacion();
-    const { lecturas, alertas, cargando, error, recargar, enLinea, usandoCache } = useSensores(token);
     const esAdmin = rol === 'admin';
+    const { lecturas, alertas, cargando, error, recargar, enLinea, usandoCache } = useSensores(token, esAdmin);
 
     return (
         <main className="dashboard">
